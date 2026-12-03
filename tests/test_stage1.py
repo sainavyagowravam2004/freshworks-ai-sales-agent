@@ -35,8 +35,8 @@ def test_3_no_email_sent_twice():
     msg = EmailMessage(workspace_id=ws.id, lead_id=lead.id, direction="outbound", stage="initial", subject="Hi", body="Hello\nUnsubscribe", dedupe_key=f"{ws.id}:{lead.id}:initial:1")
     db.add(msg); db.commit()
     # First send marks sent_at; duplicate send check sees sent_at is already populated
-    from datetime import datetime
-    msg.sent_at = datetime.utcnow()
+    from datetime import datetime, timezone
+    msg.sent_at = datetime.now(timezone.utc)
     db.commit()
     assert msg.sent_at is not None
 

@@ -1,3 +1,4 @@
+import re
 import hashlib
 import json
 from datetime import datetime
@@ -351,6 +352,8 @@ def drafts_page(request: Request, db: Session = Depends(get_db)):
         "companies_map": companies_map,
         "drafts": drafts,
         "default_template": default_template,
+        "outreach_notice": request.session.pop("outreach_notice", ""),
+        "replies": db.query(EmailMessage).filter(EmailMessage.workspace_id == user.workspace_id, EmailMessage.direction == "inbound").all(),
     })
 
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -9,6 +9,7 @@
   <style>body { font-family: 'Inter', sans-serif; }</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
+{% if outreach_notice %}<div class="max-w-5xl mx-auto mt-4 p-3 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm font-medium">{{ outreach_notice }}</div>{% endif %}
   <!-- Top Navbar -->
   <nav class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -107,6 +108,7 @@
                     Approve &amp; Queue Send
                   </button>
                 </form>
+<form method="post" action="/drafts/{{ d.id }}/send" class="inline ml-2"><button type="submit" class="px-3 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Send Email Now</button></form>
               {% endif %}
             </div>
           {% endfor %}
@@ -119,5 +121,37 @@
       {% endif %}
     </div>
   </main>
+
+<div class="max-w-5xl mx-auto my-8 bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+  <h2 class="text-lg font-bold text-slate-900">Stage 2: Process Inbound Replies (Auto-Sort, Stop Follow-Ups &amp; Draft Answer)</h2>
+  <form method="post" action="/replies/simulate" class="space-y-3">
+    <div>
+      <label class="block text-xs font-semibold text-slate-600 mb-1">Select Lead</label>
+      <select name="lead_id" required class="w-full border rounded-lg p-2 text-sm">
+        {% for lead in leads %}
+        <option value="{{ lead.id }}">{{ companies_map[lead.company_id].name if lead.company_id in companies_map else 'Lead #' ~ lead.id }} ({{ lead.contact_email }} — Status: {{ lead.status }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-600 mb-1">Incoming Reply Text</label>
+      <textarea name="reply_text" rows="2" required placeholder="e.g. Yes, very interested! Can we schedule a demo? OR Please unsubscribe me." class="w-full border rounded-lg p-2 text-sm"></textarea>
+    </div>
+    <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Process &amp; Classify Reply</button>
+  </form>
+  {% if replies %}
+  <div class="pt-3 border-t space-y-2">
+    <h3 class="text-sm font-semibold text-slate-700">Classified Replies</h3>
+    {% for r in replies %}
+    <div class="p-3 rounded-lg bg-slate-50 border text-sm">
+      <span class="inline-block px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-bold uppercase">{{ r.reply_label }}</span>
+      <span class="ml-2 font-medium">{{ r.subject }}</span>
+      <p class="text-slate-600 mt-1">{{ r.body }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
 </body>
 </html>
