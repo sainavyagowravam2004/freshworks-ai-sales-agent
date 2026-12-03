@@ -1,0 +1,80 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Freshworks AI Sales Agent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>body { font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-4xl mx-auto w-full">
+    <div class="text-center mb-10">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-medium mb-4">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        Multi-Tenant AI Sales &amp; Outreach Platform
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">Freshworks Lead Finder</h1>
+      <p class="mt-2 text-sm text-slate-400">Workspace-isolated lead discovery, policy enforcement, and fact-grounded outreach</p>
+    </div>
+
+    {% if error %}
+      <div class="mb-6 rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-sm text-rose-300 text-center">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Log In Card -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-7 shadow-xl">
+        <h2 class="text-lg font-semibold text-white">Log In to Workspace</h2>
+        <p class="text-xs text-slate-400 mt-1 mb-6">Access your existing organization and sales pipeline.</p>
+        <form method="post" action="/login" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Work Email</label>
+            <input type="email" name="email" placeholder="you@company.com" required
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+            <input type="password" name="password" placeholder="••••••••" required
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500" />
+          </div>
+          <button type="submit"
+            class="w-full mt-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 text-sm transition shadow-lg shadow-indigo-600/20">
+            Log In
+          </button>
+        </form>
+      </div>
+
+      <!-- Sign Up Card -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-7 shadow-xl">
+        <h2 class="text-lg font-semibold text-white">Create Business Workspace</h2>
+        <p class="text-xs text-slate-400 mt-1 mb-6">Provision a new isolated tenant seeded with 100+ local businesses.</p>
+        <form method="post" action="/signup" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Business / Workspace Name</label>
+            <input type="text" name="workspace_name" placeholder="Acme Growth Studio" required
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Admin Email</label>
+            <input type="email" name="email" placeholder="admin@company.com" required
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+            <input type="password" name="password" placeholder="Create a strong password" required
+              class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" />
+          </div>
+          <button type="submit"
+            class="w-full mt-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2.5 text-sm transition shadow-lg shadow-emerald-600/20">
+            Create Workspace &amp; Seed Directory
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
