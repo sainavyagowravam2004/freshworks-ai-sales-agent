@@ -113,7 +113,7 @@ def workspace_page(request: Request, db: Session = Depends(get_db)):
     directives = db.query(Directive).filter(Directive.workspace_id == user.workspace_id).all()
     pending_tasks = [d for d in directives if d.status == "pending_admin_check"]
 
-    return templates.TemplateResponse("workspace_setup.html", {
+    return templates.TemplateResponse(request, "workspace_setup.html", {
         "request": request,
         "user": user,
         "workspace": ws,
@@ -243,7 +243,7 @@ def leads_page(request: Request, db: Session = Depends(get_db)):
     companies_map = {
         c.id: c for c in db.query(Company).filter(Company.workspace_id == user.workspace_id).all()
     }
-    return templates.TemplateResponse("leads.html", {
+    return templates.TemplateResponse(request, "leads.html", {
         "request": request,
         "user": user,
         "company_count": count,
@@ -344,7 +344,7 @@ def drafts_page(request: Request, db: Session = Depends(get_db)):
     default_template = (
         "Hi {first_name}, I noticed {one_fact} at {company} and wanted to share a quick idea to help grow bookings."
     )
-    return templates.TemplateResponse("drafts.html", {
+    return templates.TemplateResponse(request, "drafts.html", {
         "request": request,
         "user": user,
         "workspace": ws,
@@ -396,7 +396,7 @@ def generate_drafts(
             active_directives=active_directives,
             stage=stage,
         )
-        auto_approved = (ws.auto_send_min_score <= 100 and lead.fit_score >= ws.auto_send_min_score)
+        auto_approved = (ws is not None and ws.auto_send_min_score is not None and lead.fit_score is not None and ws.auto_send_min_score <= 100 and lead.fit_score >= ws.auto_send_min_score)
         base_hash = hashlib.md5((draft.get('body', '') + str(datetime.utcnow().timestamp())).encode()).hexdigest()[:8]
         dedupe_key = f"{user.workspace_id}:{lead.id}:{stage}:{base_hash}"
 

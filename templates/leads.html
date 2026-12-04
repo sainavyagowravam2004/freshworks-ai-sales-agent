@@ -105,6 +105,15 @@
                   </td>
                   <td class="px-6 py-4 align-top font-mono text-xs text-slate-800">
                     {{ l.contact_email or "None" }}
+              <div class="mt-1 text-[11px] font-medium">
+                {% set comp_obj = companies_map.get(l.company_id) if companies_map else none %}
+                {% set attrs_str = comp_obj.attributes_json if comp_obj and comp_obj.attributes_json else "" %}
+                {% if "contact_page" in attrs_str %}
+                  <span class="text-emerald-600">Source: Website Contact Page</span>
+                {% else %}
+                  <span class="text-amber-600">Source: Saved Fallback (no email on site)</span>
+                {% endif %}
+              </div>
                   </td>
                   <td class="px-6 py-4 align-top">
                     {% if l.email_status == "verified" %}
@@ -136,3 +145,4 @@
   </main>
 </body>
 </html>
+
