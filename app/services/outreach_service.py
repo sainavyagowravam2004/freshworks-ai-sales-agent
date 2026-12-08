@@ -193,3 +193,71 @@ def run_stage2_evals() -> dict:
         "fact_eval_total": len(sample_10_facts),
         "fact_details": sample_10_facts,
     }
+
+
+def fetch_real_imap_replies(imap_host: str, imap_user: str, imap_pass: str, lead_emails: set[str], limit: int = 10) -> list[dict]:
+    import email
+    import imaplib
+    from email.header import decode_header
+
+    results = []
+    mail = imaplib.IMAP4_SSL(imap_host or "imap.gmail.com", 993)
+    try:
+        mail.login(imap_user, imap_pass)
+        folders = ["INBOX", '"[Gmail]/Sent Mail"']
+        for folder in folders:
+            st_sel, _ = mail.select(folder, readonly=True)
+            if st_sel != "OK":
+                continue
+            status, data = mail.search(None, "ALL")
+            if status != "OK" or not data or not data[0]:
+                continue
+            msg_ids = data[0].split()[-limit:]
+            for mid in reversed(msg_ids):
+                _, msg_data = mail.fetch(mid, "(RFC822)")
+                if not msg_data or not msg_data[0]:
+                    continue
+                raw = msg_data[0][1]
+                parsed = email.message_from_bytes(raw)
+                from_hdr = email.utils.parseaddr(parsed.get("From", ""))[1].strip().lower()
+                subj_raw = parsed.get("Subject", "")
+                decoded_parts = decode_header(subj_raw)
+                subj = "".join(
+                    part.decode(enc or "utf-8", errors="ignore") if isinstance(part, bytes) else str(part)
+                    for part, enc in decoded_parts
+                ).strip()
+
+                # Check if from a tracked lead email or is a reply ("Re:")
+                if not subj.lower().startswith("re:"):
+                    continue
+
+                body_text = ""
+                if parsed.is_multipart():
+                    for part in parsed.walk():
+                        ctype = part.get_content_type()
+                        disp = str(part.get("Content-Disposition") or "")
+                        if ctype == "text/plain" and "attachment" not in disp:
+                            payload = part.get_payload(decode=True)
+                            if payload:
+                                body_text = payload.decode(part.get_content_charset() or "utf-8", errors="ignore")
+                                break
+                else:
+                    payload = parsed.get_payload(decode=True)
+                    if payload:
+                        body_text = payload.decode(parsed.get_content_charset() or "utf-8", errors="ignore")
+
+                # Strip quoted original message lines starting with '>' or 'On ... wrote:'
+                clean_lines = []
+                for ln in body_text.splitlines():
+                    if ln.strip().startswith(">") or (ln.strip().startswith("On ") and ln.strip().endswith("wrote:")):
+                        break
+                    clean_lines.append(ln)
+                clean_body = "\n".join(clean_lines).strip() or body_text.strip()
+                if clean_body:
+                    results.append({"from_email": from_hdr, "subject": subj, "body": clean_body[:2000]})
+    finally:
+        try:
+            mail.logout()
+        except Exception:
+            pass
+    return results

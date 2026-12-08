@@ -1,3 +1,4 @@
+import os
 import re
 import hashlib
 import json
@@ -437,7 +438,7 @@ from app.core.config import GEMINI_MODEL
 from app.services.email_check import extract_email_with_source
 from app.services.outreach_service import (
     check_domain_dns, deliver_outbound_email, classify_reply_text,
-    draft_interested_reply, run_stage2_evals,
+    draft_interested_reply, run_stage2_evals, fetch_real_imap_replies,
 )
 
 
@@ -571,6 +572,135 @@ def simulate_reply(
         request.session["outreach_notice"] = f"Reply sorted as '{label}': lead status updated to replied."
 
     db.commit()
+    return RedirectResponse("/drafts", status_code=302)
+
+
+
+
+@app.post("/replies/fetch-inbox")
+def fetch_inbox_replies(
+    request: Request,
+    imap_email: str = Form(""),
+    imap_app_password: str = Form(""),
+    lead_id: int = Form(0),
+    db: Session = Depends(get_db),
+):
+    user = current_user(request, db)
+    if not user:
+        return RedirectResponse("/login", status_code=302)
+
+    email_addr = (imap_email or os.getenv("SMTP_USER") or os.getenv("ADMIN_ALERT_EMAIL") or "").strip()
+    app_pass = (imap_app_password or os.getenv("SMTP_PASS") or "").replace(" ", "").strip()
+    imap_host = (os.getenv("IMAP_HOST") or "imap.gmail.com").strip()
+
+    if not email_addr or not app_pass:
+        request.session["outreach_notice"] = "Enter your Gmail address and 16-character Google App Password to fetch real inbox replies."
+        return RedirectResponse("/drafts", status_code=302)
+
+    leads = db.query(Lead).filter(Lead.workspace_id == user.workspace_id).all()
+    leads_by_email = {(l.contact_email or "").strip().lower(): l for l in leads if l.contact_email}
+    fallback_lead = db.query(Lead).filter(Lead.id == lead_id, Lead.workspace_id == user.workspace_id).first() if lead_id else None
+    outbound_subjects = {
+        (m.subject or "").strip().lower()
+        for m in db.query(EmailMessage).filter(
+            EmailMessage.workspace_id == user.workspace_id,
+            EmailMessage.direction == "outbound",
+        ).all()
+        if m.subject
+    }
+    outbound_subjects = {
+        (m.subject or "").strip().lower()
+        for m in db.query(EmailMessage).filter(
+            EmailMessage.workspace_id == user.workspace_id,
+            EmailMessage.direction == "outbound",
+        ).all()
+        if m.subject
+    }
+
+    try:
+        fetched = fetch_real_imap_replies(imap_host, email_addr, app_pass, set(leads_by_email.keys()), limit=12)
+    except Exception as exc:
+        request.session["outreach_notice"] = f"IMAP connection failed: {exc}"
+        return RedirectResponse("/drafts", status_code=302)
+
+    imported = 0
+    for item in fetched:
+        sender = item["from_email"]
+        body_txt = item["body"]
+        subj_txt = item["subject"] or "Re: Outreach"
+        clean_subj = subj_txt.lower().removeprefix("re:").strip()
+        if not subj_txt.lower().startswith("re:") or not any(clean_subj == os_sub or os_sub in clean_subj for os_sub in outbound_subjects):
+            continue
+        clean_subj = subj_txt.lower().removeprefix("re:").strip()
+        if not subj_txt.lower().startswith("re:") or not any(clean_subj == os_sub or os_sub in clean_subj for os_sub in outbound_subjects):
+            continue
+        target_lead = leads_by_email.get(sender) or fallback_lead
+        if not target_lead:
+            continue
+
+        # Skip if this exact reply was already imported
+        already = db.query(EmailMessage).filter(
+            EmailMessage.workspace_id == user.workspace_id,
+            EmailMessage.lead_id == target_lead.id,
+            EmailMessage.direction == "inbound",
+            EmailMessage.body == body_txt,
+        ).first()
+        if already:
+            continue
+
+        comp = db.query(Company).filter(Company.id == target_lead.company_id).first()
+        directives = [
+            d.content for d in db.query(Directive).filter(
+                Directive.workspace_id == user.workspace_id, Directive.status == "active"
+            ).all()
+        ]
+        label, cost = classify_reply_text(body_txt, directives)
+        if cost > 0:
+            db.add(AIUsageLog(workspace_id=user.workspace_id, lead_id=target_lead.id, model_name=GEMINI_MODEL, estimated_cost_usd=cost))
+
+        db.add(EmailMessage(
+            workspace_id=user.workspace_id,
+            lead_id=target_lead.id,
+            direction="inbound",
+            stage="reply",
+            subject=subj_txt,
+            body=body_txt,
+            reply_label=label,
+            approved=True,
+            sent_at=datetime.utcnow(),
+        ))
+
+        if label in ("unsubscribe", "not interested"):
+            target_lead.status = "stopped"
+            unsent_fups = db.query(EmailMessage).filter(
+                EmailMessage.workspace_id == user.workspace_id,
+                EmailMessage.lead_id == target_lead.id,
+                EmailMessage.direction == "outbound",
+                EmailMessage.sent_at == None,
+            ).all()
+            for f in unsent_fups:
+                f.stage = "stopped_followup"
+        elif label == "interested":
+            target_lead.status = "replied"
+            draft_txt = draft_interested_reply(comp.name if comp else "there", body_txt, directives)
+            db.add(EmailMessage(
+                workspace_id=user.workspace_id,
+                lead_id=target_lead.id,
+                direction="outbound",
+                stage="interested_reply_draft",
+                subject=f"Re: {comp.name if comp else 'Partnership'} — Next Steps",
+                body=draft_txt,
+                approved=False,
+            ))
+        else:
+            target_lead.status = "replied"
+        imported += 1
+
+    db.commit()
+    if imported:
+        request.session["outreach_notice"] = f"Fetched and classified {imported} real reply(s) from {email_addr}!"
+    else:
+        request.session["outreach_notice"] = f"Checked {email_addr} inbox: no new unprocessed replies found yet."
     return RedirectResponse("/drafts", status_code=302)
 
 

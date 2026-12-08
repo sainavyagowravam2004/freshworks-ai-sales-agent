@@ -122,6 +122,36 @@
     </div>
   </main>
 
+
+<div class="max-w-5xl mx-auto my-8 bg-white p-6 rounded-xl shadow-sm border border-emerald-200 space-y-4">
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-bold text-slate-900">Step 3: Pick Up Real Reply from Test Inbox (IMAP)</h2>
+    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Live Gmail / IMAP Sync</span>
+  </div>
+  <p class="text-xs text-slate-600">After sending an outreach email to your test inbox and replying from Gmail, click <strong>Fetch &amp; Classify Real Inbox Replies</strong> to import the real reply into the app.</p>
+  <form method="post" action="/replies/fetch-inbox" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+    <div>
+      <label class="block text-xs font-semibold text-slate-600 mb-1">Test Inbox Gmail</label>
+      <input type="email" name="imap_email" value="sainavyagowravam@gmail.com" required class="w-full border rounded-lg p-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-600 mb-1">Google App Password (16 chars)</label>
+      <input type="password" name="imap_app_password" placeholder="xxxx xxxx xxxx xxxx" class="w-full border rounded-lg p-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-600 mb-1">Match Lead</label>
+      <select name="lead_id" class="w-full border rounded-lg p-2 text-sm">
+        {% for lead in leads %}
+        <option value="{{ lead.id }}">{{ companies_map[lead.company_id].name if lead.company_id in companies_map else 'Lead #' ~ lead.id }} ({{ lead.contact_email }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="md:col-span-3">
+      <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Fetch &amp; Classify Real Inbox Replies</button>
+    </div>
+  </form>
+</div>
+
 <div class="max-w-5xl mx-auto my-8 bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
   <h2 class="text-lg font-bold text-slate-900">Stage 2: Process Inbound Replies (Auto-Sort, Stop Follow-Ups &amp; Draft Answer)</h2>
   <form method="post" action="/replies/simulate" class="space-y-3">
