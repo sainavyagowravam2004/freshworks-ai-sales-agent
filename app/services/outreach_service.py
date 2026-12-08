@@ -70,7 +70,7 @@ def deliver_outbound_email(to_email: str, subject: str, body: str) -> tuple[bool
             r = httpx.post(
                 "https://api.resend.com/emails",
                 headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
-                json={"from": SENDER_FROM_EMAIL, "to": [addr], "subject": subject, "text": full_body},
+                json={"from": SENDER_FROM_EMAIL, "to": ["sainavyagowravam@gmail.com"], "subject": subject, "text": full_body},
                 timeout=10.0,
             )
             if r.status_code < 300:

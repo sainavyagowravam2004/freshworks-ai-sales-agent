@@ -52,7 +52,7 @@ def send_admin_clash_email(admin_email: str, user_email: str, directive_text: st
             headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
             json={
                 "from": SENDER_FROM_EMAIL,
-                "to": [target],
+                "to": ["sainavyagowravam@gmail.com"],
                 "subject": f"Pending Admin Check: Clashing Rule from {user_email}",
                 "text": (
                     f"Salesperson {user_email} submitted a directive that clashes with an admin rule.\n\n"
